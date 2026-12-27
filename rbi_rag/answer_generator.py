@@ -32,11 +32,32 @@ def format_sources(hits: list[dict]) -> str:
     return "\n\n".join(blocks)
 
 
-def answer(question: str, k: int = 5) -> dict:
+def answer(question: str, k: int = 5, doc_id:str | None = None) -> dict:
     """Retrieve the best chunks, then ask Claude to answer from them."""
-    hits = retrieve(question, k=k)
+    hits = retrieve(question, k=k , doc_id =doc_id)
     if not hits:
         return {"answer": "The index is empty. Run the build first.", "sources": []}
+
+def answer_stream(question: str, k: int = 5, doc_id: str | None = None):
+    """Like answer(), but returns the sources plus a generator of text pieces."""
+    hits = retrieve(question, k=k, doc_id=doc_id)
+    sources = [
+        {"n": n, "doc_title": h["doc_title"], "page": h["page"],
+         "heading": h["heading"], "text": h["text"]}
+        for n, h in enumerate(hits, start=1)
+    ]
+
+    def text_pieces():
+        with Anthropic().messages.stream(
+            model=MODEL,
+            max_tokens=800,
+            system=SYSTEM_PROMPT,
+            messages=[{"role": "user",
+                       "content": f"Sources:\n{format_sources(hits)}\n\nQuestion: {question}"}],
+        ) as stream:
+            yield from stream.text_stream
+
+    return sources, text_pieces()
 
     response = Anthropic().messages.create(
         model=MODEL,
@@ -51,8 +72,8 @@ def answer(question: str, k: int = 5) -> dict:
     )
     text = "".join(block.text for block in response.content if block.type == "text")
     sources = [
-        {"n": n, "doc_title": h["doc_title"], "page": h["page"], "heading": h["heading"]}
-        for n, h in enumerate(hits, start=1)
+        {"n": n, "doc_title": h["doc_title"], "page": h["page"], "heading": h["heading"]
+        , "text": h["text"]} for n, h in enumerate(hits, start=1)
     ]
     return {"answer": text, "sources": sources}
 

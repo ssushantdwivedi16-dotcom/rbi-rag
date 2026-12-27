@@ -7,7 +7,7 @@ from sentence_transformers import CrossEncoder
 from rbi_rag.vector_store import search
 
 RERANKER_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-CANDIDATES = 100
+CANDIDATES = 50
 
 ABBREVIATIONS = {
     "non-performing asset": "NPA",
