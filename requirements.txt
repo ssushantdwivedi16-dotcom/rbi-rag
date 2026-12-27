@@ -2,3 +2,5 @@ pymupdf
 numpy
 sentence-transformers
 chromadb
+anthrophic
+python-dotenv
